@@ -1,24 +1,19 @@
--- P3 PART 2 (report check) AND PART 3 (rerun + change trace)
--- Run each numbered block separately, in order, and paste the outputs into the build note.
--- Prerequisites: p2_ingest.sql, p2_curate.sql and p3_serving.sql have been run.
--- UNTESTED draft.
-
 -- ============================================================
 -- PART 2. Check one number
+-- ============================================================
+
+-- Observed (Serving)
 -- Serving column: urban_area_observation_count (Chicago row).
+SELECT urban_area_name, urban_area_observation_count
+FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES`
+WHERE urban_area_name = 'Chicago, IL--IN';
+
+-- Expected (upstream)
 -- Rule: Curated FACT rows assigned to the urban area (version_key not NULL), with
 -- specieskey, occurrencestatus PRESENT (or NULL), coordinate uncertainty <= 10 km (or NULL),
 -- eventdate in 2026, de-duplicated per gbifid.
 -- Expected is computed from Raw only (GBIF_RAW + URBAN_RAW), with ST_INTERSECTS and a
 -- bounding-box prefilter (the Curated path uses ST_COVEREDBY across all polygons).
--- ============================================================
-
--- 2a. Observed (Serving)
-SELECT urban_area_name, urban_area_observation_count AS observed, species_observed_count
-FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES`
-WHERE urban_area_name = 'Chicago, IL--IN';
-
--- 2b. Expected (upstream)
 WITH chi AS (
   SELECT urban_area_geom
   FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_RAW.URBAN_RAW`
@@ -38,48 +33,17 @@ WHERE L.specieskey IS NOT NULL
   AND (L.coordinateuncertaintyinmeters IS NULL OR L.coordinateuncertaintyinmeters <= 10000)
   AND ST_INTERSECTS(chi.urban_area_geom, ST_GEOGPOINT(L.decimallongitude, L.decimallatitude));
 
--- Differences are expected to be 0 or tiny (points exactly on the boundary; a point that
--- falls in an overlapping smaller polygon). Explain any larger gap with evidence.
+-- Getting all urban_area_observation_count in serving layer for the field trace table
+SELECT SUM(urban_area_observation_count) AS observed
+FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES`;
+
 
 -- ============================================================
--- PART 3a. Same-input rerun
--- Input = the Raw tables as they stand. Re-run p2_ingest.sql only if the public GBIF
--- table's "Last modified" has not changed since the last ingest; otherwise new rows
--- would change the input. Then re-run p2_curate.sql and p3_serving.sql.
+-- PART 3. Change one number and trace it
 -- ============================================================
+--Introduce the 2020 Chicago boundary as an UPDATE in a test copy
 
--- 3a-1. Snapshot Serving before the rerun (JSON strings so nested arrays compare cleanly)
-CREATE SCHEMA IF NOT EXISTS `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST`
-OPTIONS (location = 'US');
-
-CREATE OR REPLACE TABLE `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.SERVING_BASELINE` AS
-SELECT geo_id, TO_JSON_STRING(t) AS row_json
-FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES` t;
-
--- 3a-2. (rerun the pipeline)
-
--- 3a-3. Compare. Expected: both differences 0 and equal row counts.
-SELECT
-  (SELECT COUNT(*) FROM (
-     SELECT row_json FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.SERVING_BASELINE`
-     EXCEPT DISTINCT
-     SELECT TO_JSON_STRING(t) FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES` t)
-  ) AS in_baseline_not_in_rerun,
-  (SELECT COUNT(*) FROM (
-     SELECT TO_JSON_STRING(t) FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES` t
-     EXCEPT DISTINCT
-     SELECT row_json FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.SERVING_BASELINE`)
-  ) AS in_rerun_not_in_baseline,
-  (SELECT COUNT(*) FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.SERVING_BASELINE`) AS baseline_rows,
-  (SELECT COUNT(*) FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES`) AS rerun_rows;
-
--- ============================================================
--- PART 3b. Introduce the 2020 Chicago boundary as an UPDATE in a test copy
--- Prerequisite: load the 2020 TIGER/Line file into TEST.URBAN_2020_STAGING
--- (see p3_prepare_2020_urban.py).
--- ============================================================
-
--- 3b-1. Test copy of the input table, plus "before" snapshots
+-- Test copy of the input table, plus "before" snapshots
 CREATE OR REPLACE TABLE `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.URBAN_RAW_TEST` AS
 SELECT * FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_RAW.URBAN_RAW`;
 
@@ -98,13 +62,13 @@ CREATE OR REPLACE TABLE `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.C
 SELECT * FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.V_LEAST_OBSERVED_SPECIES`
 WHERE urban_area_name = 'Chicago, IL--IN';
 
--- 3b-2. Point the downstream SQL at the copy: in p2_curate.sql, change the ONE reference
+-- Point the downstream SQL at the copy: in p2_curate.sql, change the ONE reference
 --   `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_RAW.URBAN_RAW`
 -- to
 --   `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.URBAN_RAW_TEST`
--- (in the DIM_URBAN_AREA source_versions CTE). Do not save it back to the repo.
+-- (in the DIM_URBAN_AREA source_versions CTE). 
 
--- 3b-3. The one-row UPDATE: Chicago's boundary becomes the 2020 delineation.
+-- The one-row UPDATE: Chicago's boundary becomes the 2020 delineation.
 -- Only the geometry (and the source_file marker) changes; census_year is NOT changed, so
 -- the effective-date logic in DIM_URBAN_AREA is untouched.
 UPDATE `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.URBAN_RAW_TEST` T
@@ -113,7 +77,7 @@ SET urban_area_geom = ST_GEOGFROMTEXT(S.geom_wkt, make_valid => TRUE),
 FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.URBAN_2020_STAGING` S
 WHERE T.name = 'Chicago, IL--IN' AND S.NAME20 = 'Chicago, IL--IN';
 
--- 3b-4. Rerun, from the step after the one that loads URBAN_RAW:
+-- Rerun, from the step after the one that loads URBAN_RAW:
 --   p2_curate.sql (with the edited reference), then p3_serving.sql. Then record:
 
 -- Curated: Chicago dimension row, before vs after
@@ -169,7 +133,7 @@ JOIN `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_CURATED.DIM_URBAN_AREA` D
 WHERE C.name = 'Chicago, IL--IN'
 ORDER BY overlap_m2 DESC;
 
--- 3b-5. Restore the original value with UPDATE, then rerun the same steps
+-- Restore the original value with UPDATE, then rerun the same steps
 UPDATE `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.URBAN_RAW_TEST` T
 SET urban_area_geom = O.urban_area_geom,
     source_file = O.source_file
@@ -191,4 +155,4 @@ SELECT
      SELECT row_json FROM `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.SERVING_BASELINE`)
   ) AS extra_after_restore;
 
--- 3b-6. Revert the one-line edit in p2_curate.sql (restore the URBAN_RAW reference).
+-- Revert the one-line edit in p2_curate.sql (restore the URBAN_RAW reference).

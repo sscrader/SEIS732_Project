@@ -23,11 +23,13 @@ The V_LEAST_OBSERVED_SPECIES is built as a nested table in BigQuery to take adva
 ### Serving Queries
 
 [Chicago Least Observed Species Overview SQL](../sql/p3_serving.sql#L159) 
+
 [Chicago Least Observed Species Overview Query Results](../evidence/p3-serving-chicago-overview.xlsx) 
 
 This serving query limits V_LEAST_OBSERVED_SPECIES serving table to the Chicago IL--IN urban area and groups the results by species Kingdom and Class. I will be using this serving query to evaluate if changes in the urban area boundaries in the next step impact the reported species observations.
 
 [Chicago Least Observed Species Detail SQL](../sql/p3_serving.sql#L165) 
+
 [Chicago Least Observed Species Detail Query Results](../evidence/p3-serving-chicago.xlsx) 
 
 This serving query selects columns of interest from the V_LEAST_OBSERVED_SPECIES serving table for the Chicago IL--IN urban area. This results in a truncated serving table for just our area of interest.
@@ -43,69 +45,53 @@ I wanted to view and include a preliminary visual created from this serving laye
 This is the serving build step added to p2-build.md :
 
 **Build the Serving layer**
-    -   Prerequisite: `FACT_GBIF_OCCURRENCE` and `DIM_URBAN_AREA` have been built.
-    -   Input: the Curated tables
-    -   Run the Serving script to create the countable-observation rule, the nested Serving table, and the Looker Studio views:
-        -   `V_URBAN_OBSERVATION` (Curated view) keeps fact rows assigned to an urban area (`version_key` not NULL) that have a `specieskey`, an `occurrencestatus` of PRESENT, and coordinate uncertainty of 10 km or less.
-        -   `URBAN_LEAST_OBSERVED_SPECIES` is the Serving table. One row is one urban area (`geo_id`) for 2026. A nested array holds that area's least observed species, with `observation_count`, `kingdom`, `class`, rank, tie count, and nested monthly counts. The rank uses `RANK()` by observation count, so tied species share a rank and the whole tie group is kept.
-        -   Flat views for Looker Studio: species table, monthly counts, snapped observation points, simplified boundaries, count distribution, and a combined map layer (`V_URBAN_MAP_LAYERS`) holding boundaries and points together.
-    -   Code: [Countable-observation view](../sql/p3_serving.sql#L7) · [Serving table](../sql/p3_serving.sql#L42) · [Looker views](../sql/p3_serving.sql#L117) · 
+-   Prerequisite: `FACT_GBIF_OCCURRENCE` and `DIM_URBAN_AREA` have been built.
+-   Input: the Curated tables
+-   Run the Serving script to create the countable-observation rule, the nested Serving table, and the Looker Studio views:
+    -   `V_URBAN_OBSERVATION` (Curated view) keeps fact rows assigned to an urban area (`version_key` not NULL) that have a `specieskey`, an `occurrencestatus` of PRESENT, and coordinate uncertainty of 10 km or less.
+    -   `URBAN_LEAST_OBSERVED_SPECIES` is the Serving table. One row is one urban area (`geo_id`) for 2026. A nested array holds that area's least observed species, with `observation_count`, `kingdom`, `class`, rank, tie count, and nested monthly counts. The rank uses `RANK()` by observation count, so tied species share a rank and the whole tie group is kept.
+    -   Flat views for Looker Studio: species table, monthly counts, snapped observation points, simplified boundaries, count distribution, and a combined map layer (`V_URBAN_MAP_LAYERS`) holding boundaries and points together.
+-   Code: [Countable-observation view](../sql/p3_serving.sql#L7) · [Serving table](../sql/p3_serving.sql#L42) · [Looker views](../sql/p3_serving.sql#L117) · 
 
 
 ## 2. Check one Serving number
 
 ### Selected measure and independent check
 
-**Serving column / measure:** `[column_name]`
+**Measure:** `observation_count`
 
-**What it measures:** \[Define the number and its unit or meaning.\]
+**What it measures:** The number of countable observations of one species in one urban area during 2026. It is the sum of that species' nested monthly counts.
 
-**Curated source field(s) and rule:** \[Name the Curated field(s),
-filters, joins, and aggregation rule used to calculate the Serving
-measure.\]
 
-**Expected-value query:** \[Link to the separate SQL query that
-calculates the expected number directly from Curated data.\]
+**Curated source field(s) and rule:** 
 
-**Serving query or result:** \[Link to the query or saved result showing
-the observed Serving number.\]
+`urban_area_observation_count` counts rows in the Curated view `V_URBAN_OBSERVATION`, grouped by `geo_id` and `specieskey` for 2026. A `FACT_GBIF_OCCURRENCE` row is included only when:
+- `version_key` is not NULL (the point was assigned to an urban area),
+- `specieskey` is not NULL,
+- `occurrencestatus` is PRESENT or NULL,
+- `coordinateuncertaintyinmeters` is 10,000 m or less, or NULL, and
+- the coordinates are valid.
 
-### Expected versus observed
+[Serving Observed SQL](../sql/p3_checks_change_test.sql#L5)
 
-  Measure                            Expected from Curated   Observed in Serving   Difference
-  -------------------------------- ----------------------- --------------------- ------------
-  \[Selected measure and scope\]                 \[Value\]             \[Value\]    \[Value\]
+[Upstream Expected SQL](../sql/p3_checks_change_test.sql#L11)
 
-**What this comparison checks:** \[Explain what transformation, filter,
-grouping, or join this independent calculation validates.\]
+### Expected (upstream) versus Observed (serving)
 
-**Interpretation:** \[Explain whether the values match. If they do not,
-describe the investigation, evidence, and any correction made.\]
+| Measure | Expected from Raw | Observed in Serving | Difference |
+|---|---|---|---|
+| observation_count in the Chicago urban area | 123,294 | 123,294 | 0 |
+
+**What this comparison checks:** The expected counts come from `GBIF_RAW` and `URBAN_RAW` only, without referencing the curated layer `FACT_GBIF_OCCURRENCE`, `DIM_URBAN_AREA` or the Serving table. This query de-duplicates `gbifid`, applies the same species, status and uncertainty rules, and assigns geographic points with `ST_INTERSECTS` against the Chicago polygon. It then groups by species and ranks with `RANK()`. The comparison validates the Curated spatial assignment, the countable-observation rule, the grouping by `geo_id` and `specieskey`, and the tie-aware ranking that produced the Serving list.
 
 ### Extend the P2 field / measure trace
 
-\[Extend one trace from the P2 build note through the Serving output.
-Name the Serving column and the Curated field or rule it uses.\]
-
-  --------------------------------------------------------------------------------------------------------------
-  Trace step        Field / measure      BigQuery object                                       Transformation or
-                                                                                               rule
-  ----------------- -------------------- ----------------------------------------------------- -----------------
-  Source            `gbifid` / \[source  `bigquery-public-data.gbif.occurrences`               \[Source
-                    field\]                                                                    meaning\]
-
-  Raw               `gbifid` / \[field\] `BIODIVERSITY_PROJECT_RAW.GBIF_RAW`                   \[P2 filter and
-                                                                                               ingestion rule\]
-
-  Curated           `gbifid`,            `BIODIVERSITY_PROJECT_CURATED.FACT_GBIF_OCCURRENCE`   \[Curated grain
-                    `version_key`,                                                             and spatial
-                    `specieskey`,                                                              assignment rule\]
-                    `eventdate`                                                                
-
-  Serving           `[serving_column]`   `[Serving object]`                                    \[Aggregation,
-                                                                                               grouping, and
-                                                                                               filters\]
-  --------------------------------------------------------------------------------------------------------------
+| Trace step | Field | BigQuery Object | Observed Count | Transformation / rule |
+|:---:|:---:|:---:|:---:|:---:|
+| Source | gbifid | bigquery-public-data.gbif.occurrences | 3,729,438,201 | Original GBIF occurrence identifier |
+| Raw | gbifid | BIODIVERSITY_PROJECT_RAW.GBIF_RAW | 4,478,374 | Preserved as STRING; source filtered to U.S. records with eventdate >= 2026-01-01; latest lastinterpreted selected per ID during ingestion |
+| Curated | gbifid | BIODIVERSITY_PROJECT_CURATED.FACT_GBIF_OCCURRENCE | 4,478,374 | Selected unchanged from gbif_base; one fact row per GBIF ID, with spatial assignment stored separately in nullable version_key |
+| Serving | urban_area_observation_count | BIODIVERSITY_PROJECT_SERVING.URBAN_LEAST_OBSERVED_SPECIES | 4,248,979 (sum across all urban areas) | Counts gbifid rows in the Curated view V_URBAN_OBSERVATION for 2026. A row counts only if version_key is not NULL (assigned to an urban area), specieskey is not NULL, occurrencestatus is PRESENT or NULL, coordinate uncertainty is 10 km or less (or NULL), and the coordinates are valid. Rows are grouped by geo_id (urban area), and each Serving row stores its urban area's total. |
 
 ------------------------------------------------------------------------
 
@@ -113,8 +99,7 @@ Name the Serving column and the Curated field or rule it uses.\]
 
 ### A. Same-input rerun
 
-Rerun the full pipeline using the same input data and configuration
-before making a test change.
+Serving results before and after re-run
 
   Comparison                              Initial run   Same-input rerun Match?
   ------------------------------------- ------------- ------------------ --------------
@@ -122,7 +107,6 @@ before making a test change.
   Selected measure                          \[Value\]          \[Value\] \[Yes / No\]
   \[Additional key value, if useful\]       \[Value\]          \[Value\] \[Yes / No\]
 
-**Evidence:** \[Link to both run results or saved query outputs.\]
 
 **Interpretation:** \[State whether the rerun produced the same Serving
 rows and values. Explain any differences.\]
@@ -299,17 +283,3 @@ location, variables, permissions, or execution notes.\]
                           interpretation.\]          
   --------------------------------------------------------------------------
 
-### Repository and submission
-
--   **Repository URL:** \[URL\]
--   **Commit link or short identifier:** \[Commit\]
--   **Build note path:** \[Path to this note and updated P2 build note\]
--   **Serving SQL path:** \[Path\]
--   **Check / test SQL paths:** \[Paths\]
--   **Saved results / evidence paths:** \[Paths\]
-
-### AI and tool-use note
-
-\[Identify consequential AI or tool assistance and explain how you
-checked suggestions, SQL, transformations, and interpretations against
-the project requirements and observed BigQuery results.\]
