@@ -7,58 +7,50 @@
 **Audience:** Conservationists and urban planners interested in
 biodiversity observations within U.S. urban areas.
 
-**Primary analytical question:** What species observations have been
-made within urban areas over time?
+**Analytical question:** What species observations have been
+made within urban areas over time? Specifically, what are the least observed species in Chicago, IL during 2026?
 
-**Supporting question:** What are the 50 least observed species in
-Chicago, IL?
+### Serving object V_LEAST_OBSERVED_SPECIES
 
-### Serving object
+[V_LEAST_OBSERVED_SPECIES](../sql/p3_serving.sql#L7) 
 
-  --------------------------------------------------------------------------------------------------------------------------
-  Item                                Description
-  ----------------------------------- --------------------------------------------------------------------------------------
-  Serving object name                 `URBAN_OCCURRENCES_SERVING`
+One row = one urban area (geo_id). The nested array V_LEAST_OBSERVED_SPECIES holds that urban area's least observed species for 2026, each with its observation count, kingdom/class, rank, tie count, and a nested array of monthly counts.
 
-  BigQuery identifier                 `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_SERVING.URBAN_OCCURRENCES_SERVING`
+"Least observed" = lowest observation counts. Rank uses RANK(), so species with the same count share a rank and ALL ties are kept: rank <= 50 returns every species whose rank is 50 or better, including the whole tie group at that rank. (In Chicago 2026, 1,158 species tie at one observation, so all 1,158 are listed.) This is to capture all species with one observation in an area as opposed to arbitrarily excluding some singly observed species.
 
-  Object type                         \[Table / View\]
+The V_LEAST_OBSERVED_SPECIES is built as a nested table in BigQuery to take advantage of the benefits this structure can provide for easier querying down the line.
 
-  Audience / intended use             \[Who uses this output and what decision or analysis does it support?\]
+### Serving Queries
 
-  Row meaning (grain)                 \[One row represents ...\]
+[Chicago Least Observed Species Overview SQL](../sql/p3_serving.sql#L159) 
+[Chicago Least Observed Species Overview Query Results](../evidence/p3-serving-chicago-overview.xlsx) 
 
-  Grouping dimensions                 \[Urban area, year/month, species, etc.\]
+This serving query limits V_LEAST_OBSERVED_SPECIES serving table to the Chicago IL--IN urban area and groups the results by species Kingdom and Class. I will be using this serving query to evaluate if changes in the urban area boundaries in the next step impact the reported species observations.
 
-  Measures                            \[Occurrence count, distinct recorded species, etc.\]
+[Chicago Least Observed Species Detail SQL](../sql/p3_serving.sql#L165) 
+[Chicago Least Observed Species Detail Query Results](../evidence/p3-serving-chicago.xlsx) 
 
-  SQL                                 \[Link to Serving SQL\]
-  --------------------------------------------------------------------------------------------------------------------------
+This serving query selects columns of interest from the V_LEAST_OBSERVED_SPECIES serving table for the Chicago IL--IN urban area. This results in a truncated serving table for just our area of interest.
 
-**Serving definition:** \[Briefly explain what the output includes, its
-filters, grouping, and important exclusions.\]
+### Preliminary Geographic Visuals
 
-**Interpretation limitation:** The measures represent recorded GBIF
-observations and recorded species. They do not, by themselves, measure
-population size or prove changes in biodiversity. Reporting effort and
-source participation can affect the counts.
+I wanted to view and include a preliminary visual created from this serving layer in Google Data Studio, so I could view the urban area boundary changes that will take place next step.
+
+[Chicago Observation and Urban Area Visual](../evidence/p3-serving-chicago-vis.pdf)
 
 ### Serving build results
 
-  ------------------------------------------------------------------------
-  Run date       Serving rows  Distinct urban        Distinct Other
-                                        areas         species relevant
-                                                              result
-  ----------- --------------- --------------- --------------- ------------
-  \[Date\]          \[Count\]       \[Count\]       \[Count\] \[Result\]
+This is the serving build step added to p2-build.md :
 
-  ------------------------------------------------------------------------
+**Build the Serving layer**
+    -   Prerequisite: `FACT_GBIF_OCCURRENCE` and `DIM_URBAN_AREA` have been built.
+    -   Input: the Curated tables
+    -   Run the Serving script to create the countable-observation rule, the nested Serving table, and the Looker Studio views:
+        -   `V_URBAN_OBSERVATION` (Curated view) keeps fact rows assigned to an urban area (`version_key` not NULL) that have a `specieskey`, an `occurrencestatus` of PRESENT, and coordinate uncertainty of 10 km or less.
+        -   `URBAN_LEAST_OBSERVED_SPECIES` is the Serving table. One row is one urban area (`geo_id`) for 2026. A nested array holds that area's least observed species, with `observation_count`, `kingdom`, `class`, rank, tie count, and nested monthly counts. The rank uses `RANK()` by observation count, so tied species share a rank and the whole tie group is kept.
+        -   Flat views for Looker Studio: species table, monthly counts, snapped observation points, simplified boundaries, count distribution, and a combined map layer (`V_URBAN_MAP_LAYERS`) holding boundaries and points together.
+    -   Code: [Countable-observation view](../sql/p3_serving.sql#L7) · [Serving table](../sql/p3_serving.sql#L42) · [Looker views](../sql/p3_serving.sql#L117) · 
 
-**Interpretation:** \[Summarize whether the output was created
-successfully and whether its grain and contents match the intended
-use.\]
-
-------------------------------------------------------------------------
 
 ## 2. Check one Serving number
 

@@ -2,6 +2,8 @@
 -- Raw dataset: BIODIVERSITY_PROJECT_RAW
 -- Curated dataset: BIODIVERSITY_PROJECT_CURATED
 
+DECLARE p_gbif_start_date DATE DEFAULT DATE '2026-01-01';
+
 -- ------------------------------------------------------------
 -- 1. ACCEPTANCE CHECK 1
 -- ------------------------------------------------------------

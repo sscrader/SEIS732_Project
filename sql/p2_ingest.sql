@@ -4,8 +4,8 @@
 -- Census vintage is assigned manually below; confirm it matches the source.
 -- Re-runnable: existing GBIF IDs and geo_id + census_year pairs are not reinserted.
 
-DECLARE p_gbif_start_date DATE DEFAULT DATE '2026-06-01';
-DECLARE p_census_year INT64 DEFAULT 2020;
+DECLARE p_gbif_start_date DATE DEFAULT DATE '2026-01-01';
+DECLARE p_census_year INT64 DEFAULT 2010;
 
 CREATE SCHEMA IF NOT EXISTS
   `seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_RAW`

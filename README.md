@@ -19,7 +19,7 @@ coverage, and limitations in the underlying source data.
 | P0 | Need, audience, dataset, and feasibility | [P0 Feasibility](docs/p0-feasibility.md) |
 | P1 | Grain, model, history, and pipeline plan | [P1 Plan](docs/p1-plan.md) |
 | P2 | Ingestion, curation, and acceptance checks | [P2 Build](docs/p2-build.md) |
-| P3 | Serving, reliability, quality, and lineage | Planned |
+| P3 | Serving, reliability, quality, and lineage | [P3 Serving](docs/p3-serving.md) |
 | P4 | Access, data product, documentation, and defense | Planned |
 
 ## Repository organization

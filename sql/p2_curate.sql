@@ -5,7 +5,7 @@
 -- GBIF scope: eventdate >= 2026-06-01.
 -- Re-runnable: each Curated table is rebuilt with CREATE OR REPLACE.
 
-DECLARE p_gbif_start_date DATE DEFAULT DATE '2026-06-01';
+DECLARE p_gbif_start_date DATE DEFAULT DATE '2026-01-01';
 
 -- 1. DIM_URBAN_AREA
 -- Grain: one row per geo_id per Census vintage. PK: version_key.
