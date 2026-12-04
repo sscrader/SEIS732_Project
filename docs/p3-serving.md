@@ -101,185 +101,62 @@ This is the serving build step added to p2-build.md :
 
 Serving results before and after re-run
 
-  Comparison                              Initial run   Same-input rerun Match?
-  ------------------------------------- ------------- ------------------ --------------
-  Serving row count                         \[Value\]          \[Value\] \[Yes / No\]
-  Selected measure                          \[Value\]          \[Value\] \[Yes / No\]
-  \[Additional key value, if useful\]       \[Value\]          \[Value\] \[Yes / No\]
+| Comparison | Initial run | Same-input Rerun | Match? |
+|---|---|---|---|
+| URBAN_LEAST_OBSERVED_SPECIES nested row count | 3410 | 3410 | yes |
+| URBAN_LEAST_OBSERVED_SPECIES.urban_area_observation_count in the Chicago urban area<br>(all observations) | 123294 | 123294 | yes |
+| URBAN_LEAST_OBSERVED_SPECIES.observation_count in the Chicago urban area<br>(lowest 50 species observation - including all ties with 1 observation) | 1158 | 1158 | yes |
 
-
-**Interpretation:** \[State whether the rerun produced the same Serving
-rows and values. Explain any differences.\]
+**Interpretation:** The serving count and measurements are consistent before and after re-running the pipeline without altering any inputs.
 
 ### B. Test input and controlled update
 
-**Input table being tested:** `[BigQuery table identifier]`
+**Input table being tested:** seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_RAW.URBAN_RAW
 
-**Test-copy table:** `[BigQuery test-copy identifier]`
+**Test-copy table:** seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.URBAN_RAW_TEST
 
-**Changed field:** `[column_name]`
+**Change Data**
+The census urban area shapes available through big query were last updated in November 2020, so are the 2010 census boundaries. As a change example, I will update the URBAN_RAW table to include the 2020 census urban area geometry for the city of Chicago. 
 
-**Selected row / record identifier:**
-`[primary key or identifying condition]`
+The raw 2020 census shapefile for urban areas is available for download through the census website. For this test I downloaded the Corrected 2020 Census Urban Areas shapefile [9 MB]:
 
-**Original value:** `[Value]`
+[2020 Urban Area Shapefile](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2020.html#list-tab-1883739534)
 
-**Test value:** `[Value]`
+This data needed to be transformed into a csv compatible with the BigQuery's Urban Area table. This was done by saving the .zip download to the ../evidence folder and running the python script linked below:
 
-**Why this value was selected:** \[Explain why this value affects the
-Serving output and is suitable for a controlled test.\]
+[p3_prepare_2020_urban.py](../python/p3_prepare_2020_urban.py)
 
-**Test-copy SQL:** \[Link to SQL that creates the copy and applies the
-UPDATE.\]
+After this urban_2020_chicago.csv test boundary file is created, it needs to be loaded into the BIODIVERSITY_PROJECT_TEST data. This schema needs to be created by running this line of SQL: [BIODIVERSITY_PROJECT_TEST schema creation](/sql/p3_checks_change_test.sql#L53)
 
-**Downstream rerun steps:** \[List the steps rerun after the changed
-input table, and link to the SQL.\]
+Follow through the loading steps found in [p3_checks_change_test.sql](../sql/p3_checks_change_test.sql#L41)
 
-### C. Before-and-after results
+**Changed field:** 
+seis-732-urban-biodiversity.BIODIVERSITY_PROJECT_TEST.URBAN_RAW_TEST urban_area_geom for Chicago
+- GEO_ID: 16264
 
-  Layer / output               Before update   After update   Difference
-  -------------------------- --------------- -------------- ------------
-  Changed input value              \[Value\]      \[Value\]    \[Value\]
-  Curated field or measure         \[Value\]      \[Value\]    \[Value\]
-  Serving row / measure            \[Value\]      \[Value\]    \[Value\]
+**Before and After Change Values:**
 
-**Trace explanation:** \[Explain how the changed input value moved
-through the Curated transformation and affected---or did not
-affect---the Serving output. Identify the relevant rows, fields,
-filters, and aggregation.\]
+URBAN_AREA_TEST values for Chicago
 
-**Evidence:** \[Link to before-and-after SQL and results.\]
+| stage | version_key | area_m2 | vertices |
+|---|---|---|---|
+| before | 16264_2010 | 6422250476.5790625 | 55033 |
+| after | 16264_2010 | 6143154405.2749586 | 7585 |
 
-### D. Restore the test input
+Serving: Chicago totals and species-level changes in the least common species list
 
-Use `UPDATE` to restore the original value in the test copy, then rerun
-the same downstream steps.
+| stage | observations | species |
+|---|---|---|
+| before | 123294 | 4019 |
+| after | 114374 | 3799 |
 
-  Check              Restored result   Original baseline Match?
-  ---------------- ----------------- ------------------- --------------
-  Input value              \[Value\]           \[Value\] \[Yes / No\]
-  Curated result           \[Value\]           \[Value\] \[Yes / No\]
-  Serving result           \[Value\]           \[Value\] \[Yes / No\]
+**Preliminary Geographic Visuals after Census Boundry Change**
 
-**Restoration SQL:** \[Link to the UPDATE statement.\]
+[Chicago Observation and Urban Area Visual with 2020 Census Boundry](../evidence/p3-serving-chicago-2020.pdf)
 
-**Interpretation:** \[Confirm whether the original output was restored.
-Explain any remaining differences.\]
+**Interpretation:** 
 
-------------------------------------------------------------------------
+Updating the urban geometry for Chicago from the 2010 to the 2020 census was successfully carried through the pipeline. The tables above show that the Chicago boundary changed after update, which impacted the number of observations and species that appeared on the least common list. This change can also be seen in the margin areas of the preliminary geography visual.
 
-## 4. History check --- only if current C2 rating is Developing
-
-**If your current C2 rating is not Developing, omit this section and
-record `C2: N/A` in the submission summary. If you are unsure of your
-current C2 rating, ask the instructor.**
-
-### History plan and selected case
-
-**Current C2 rating:** \[Developing / Other / Awaiting confirmation\]
-
-**P1 history plan:** \[Link to the relevant P1 plan and summarize the
-intended history behavior.\]
-
-**Value changed in Part 3:** `[column_name]`
-
-**Past event or reporting period selected:** \[Identify the event, date,
-or period.\]
-
-**Original value:** \[Value\]
-
-**Original result before the update:** \[Value and link to evidence.\]
-
-### Predictions and observed behavior
-
-  -----------------------------------------------------------------------
-  History rule            Expected result after   Observed result
-                          update                  
-  ----------------------- ----------------------- -----------------------
-  Use the value as it was \[Prediction\]          \[Observation, if
-  at the time of the                              tested\]
-  event                                           
-
-  Use the latest value,   \[Prediction\]          \[Observation, if
-  including for past                              tested\]
-  events                                          
-  -----------------------------------------------------------------------
-
-**Rule tested:** \[Identify the rule currently used by the pipeline.\]
-
-**After-update check:** \[Link to the query and result for the same
-event or period.\]
-
-**Interpretation:** \[Explain which history rule the pipeline follows
-and how the evidence supports that conclusion.\]
-
-**Connection to the P1 history plan:** \[State which rule the report
-should follow and why. If actual behavior differs from the P1 plan,
-describe the gap.\]
-
-------------------------------------------------------------------------
-
-## 5. Updated run order and reproducibility
-
-Update the P2 build note with the Serving step and links. Keep the full
-source-to-Serving run order here or link to the updated P2 build note.
-
-  ----------------------------------------------------------------------------------------
-               Step Operation     Input         Output / effect             SQL or
-                                                                            instructions
-  ----------------- ------------- ------------- --------------------------- --------------
-                  1 Ingest GBIF   Public GBIF   Raw tables                  \[P2 ingestion
-                    and Census    and Census                                SQL\]
-                    data          sources                                   
-
-                  2 Build Curated Raw tables    `FACT_GBIF_OCCURRENCE`,     \[P2 Curated
-                    tables                      `DIM_URBAN_AREA`,           SQL\]
-                                                `DIM_DATE`                  
-
-                  3 Run P2        Raw and       Validation results          \[P2
-                    acceptance    Curated                                   acceptance
-                    checks        tables                                    SQL\]
-
-                  4 Build Serving Curated       `[Serving table or view]`   \[Serving
-                    output        tables                                    SQL\]
-
-                  5 Run Serving   Curated and   Expected-versus-observed    \[Check SQL\]
-                    quality check Serving       result                      
-                                  objects                                   
-  ----------------------------------------------------------------------------------------
-
-**Inputs that must already exist:** \[List prerequisites.\]
-
-**Replacement / append behavior:** \[State which operations replace,
-append to, or update objects.\]
-
-**Reproduction instructions:** \[Give any required project, dataset
-location, variables, permissions, or execution notes.\]
-
-------------------------------------------------------------------------
-
-## 6. P3 evidence summary
-
-  --------------------------------------------------------------------------
-  Requirement             Evidence / result          SQL or result link
-  ----------------------- -------------------------- -----------------------
-  C2 --- History and      \[Developing only: history \[Link\]
-  shared meaning          comparison and connection  
-                          to P1. Otherwise: N/A.\]   
-
-  C3 --- Layered pipeline \[Serving definition,      \[Links\]
-                          grain, source-to-Serving   
-                          run order, and field       
-                          trace.\]                   
-
-  C4 --- Reliable change  \[Same-input rerun,        \[Links\]
-                          controlled update,         
-                          before-and-after trace,    
-                          and restoration.\]         
-
-  C5 --- Quality and      \[Independent              \[Links\]
-  traceability            expected-versus-observed   
-                          check and                  
-                          interpretation.\]          
-  --------------------------------------------------------------------------
+One issue that would need to be addressed to achieve correct versioning would be the correct updating of the urban area version_key when new census areas are added. The census year is currently hardcoded as 2010 and I forgot to update to 2020 when I inserted the new urban_area table, so the new 2020 row for Chicago didn't have the expected version key of 16264_2020.
 

@@ -12,14 +12,9 @@ Optional third argument = a different name filter (use "" to write every row; la
 keep it out of git):
     python python/p3_prepare_2020_urban.py evidence/cb_2020_us_ua20_corrected_500k.zip urban_2020_all.csv ""
 
-Then load it into the TEST dataset (create the dataset first: the first CREATE SCHEMA in
-sql/p3_checks_and_change_test.sql). All STRING, so codes keep leading zeros:
-    bq load --source_format=CSV --skip_leading_rows=1 --replace \
-      seis-732-urban-biodiversity:BIODIVERSITY_PROJECT_TEST.URBAN_2020_STAGING urban_2020_chicago.csv \
-      GEOID20:STRING,NAME20:STRING,geom_wkt:STRING
+Then load it into the TEST dataset through the BigQuery console: Create table > Upload > CSV, with this schema:
+GEOID20:STRING,NAME20:STRING,geom_wkt:STRING
 
-Or use the BigQuery console: Create table > Upload > CSV, with the schema above.
-UNTESTED draft.
 """
 import sys
 
