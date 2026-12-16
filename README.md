@@ -3,6 +3,8 @@
 A data warehousing project examining recorded biodiversity observations
 in relation to urban geography.
 
+[Urban Biodiversity dashboard](images/p4-dashboard-snap.png)
+
 ## Project overview
 
 This repository contains project documentation, SQL, and supporting
@@ -20,7 +22,7 @@ coverage, and limitations in the underlying source data.
 | P1 | Grain, model, history, and pipeline plan | [P1 Plan](docs/p1-plan.md) |
 | P2 | Ingestion, curation, and acceptance checks | [P2 Build](docs/p2-build.md) |
 | P3 | Serving, reliability, quality, and lineage | [P3 Serving](docs/p3-serving.md) |
-| P4 | Access, data product, documentation, and defense | Planned |
+| P4 | Access, data product, documentation, and defense | [P4 Product](docs/p4-product.md) |
 
 ## Repository organization
 
@@ -38,6 +40,5 @@ not full source extracts.
 Do not commit credentials, secrets, restricted data, or source
 extracts prohibited by course or source-provider requirements.
 
-## Current status
-
-P2 Build: Working Ingestion, Curation & Acceptance Checks
+## Dashboard
+[Urban Biodiversity](https://datastudio.google.com/s/r9yBgwkw2CI)
