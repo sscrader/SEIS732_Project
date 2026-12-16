@@ -3,7 +3,7 @@
 A data warehousing project examining recorded biodiversity observations
 in relation to urban geography.
 
-[Urban Biodiversity dashboard](evidence/p4-dashboard-snap.png)
+![Urban Biodiversity dashboard](evidence/p4-dashboard-snap.png)
 
 ## Project overview
 

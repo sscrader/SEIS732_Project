@@ -4,7 +4,7 @@
 
 **Live report:** [Urban Biodiversity (Data Studio)](https://datastudio.google.com/s/r9yBgwkw2CI)
 
-[Urban Biodiversity dashboard](../evidence/p4-dashboard-snap.png)
+![Urban Biodiversity dashboard](../evidence/p4-dashboard-snap.png)
 
 The dashboard is a Google Data Studio report on the `BIODIVERSITY_PROJECT_SERVING` dataset. It shows iNaturalist observations (via GBIF) that fall inside US Census urban areas, from 2016 to 2026.
 
@@ -47,7 +47,7 @@ The dashboard is a Google Data Studio report on the `BIODIVERSITY_PROJECT_SERVIN
 ## Pipeline Flow and Schema 
 
 Flow diagram of the final data pipeline from source to serving product.
-[pipeline_diagram.png](../evidence/pipieline_diagram.png)
+![pipeline_diagram.png](../evidence/pipeline_diagram.png)
 
 **SQL Run Order**
 | Step | Script | Reads | Writes |
@@ -59,7 +59,7 @@ Flow diagram of the final data pipeline from source to serving product.
 | 4 | [p4_checks.sql](../sql/p4_checks.sql) | Curated and Serving | — |
 
 Schema diagram of curated layer
-[er_diagram.png](../evidence/er_diagram.png)
+![er_diagram.png](../evidence/er_diagram.png)
 
 ## P4 Pipeline re-run checks
 
