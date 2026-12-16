@@ -4,7 +4,7 @@
 
 **Live report:** [Urban Biodiversity (Data Studio)](https://datastudio.google.com/s/r9yBgwkw2CI)
 
-[Urban Biodiversity dashboard](images/p4-dashboard-snap.png)
+[Urban Biodiversity dashboard](../evidence/p4-dashboard-snap.png)
 
 The dashboard is a Google Data Studio report on the `BIODIVERSITY_PROJECT_SERVING` dataset. It shows iNaturalist observations (via GBIF) that fall inside US Census urban areas, from 2016 to 2026.
 
